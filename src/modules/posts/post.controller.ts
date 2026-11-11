@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { AppError } from "@utils/AppError";
 import postService from "@modules/posts/post.service";
 import { FeedCursor } from "@modules/posts/post.types";
+import { subscribeToFeed } from "@modules/posts/feed-events";
 
 /*
 difference between offset & cursor pagination:
@@ -92,6 +93,14 @@ const decodeCursor = (value: unknown): FeedCursor | null => {
 };
 
 const postController = {
+  /*
+  Streams feed events to the client using Server-Sent Events (SSE).
+  The client subscribes to this endpoint to receive real-time updates about new posts, likes, comments, etc.
+  */
+  streamFeedEvents: (req: Request, res: Response) => {
+    subscribeToFeed(getUserId(req), res);
+  },
+
   /*
   {
   "data": [

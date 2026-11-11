@@ -296,11 +296,11 @@ and updates that instance with the retrieved values.
   In Sequelize, findOrCreate() is used to find an existing record in the database or create it if it doesn't exist.
   */
   likePost: async (postId: number, userId: number) => {
-    const [like] = await Like.findOrCreate({
+    const [like, created] = await Like.findOrCreate({
       where: { postId, userId },
       defaults: { postId, userId },
     });
-    return like;
+    return { like, created };
   },
 
   unlikePost: async (postId: number, userId: number) => {
@@ -314,8 +314,18 @@ and updates that instance with the retrieved values.
 
   getPostLikes: async (id: number) => Like.findAll({ where: { postId: id } }),
 
-  addComment: async (id: number, userId: number, content: string) =>
-    Comment.create({ content, postId: id, userId }),
+  addComment: async (id: number, userId: number, content: string) => {
+    const comment = await Comment.create({ content, postId: id, userId });
+    await comment.reload({
+      include: [
+        {
+          association: "user",
+          attributes: ["id", "username", "firstName", "lastName", "avatar"],
+        },
+      ],
+    });
+    return comment;
+  },
 
   deleteComment: async (id: number, commentId: number, userId: number) => {
     const deleted = await Comment.destroy({

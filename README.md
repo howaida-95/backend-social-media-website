@@ -443,6 +443,8 @@ npm run db:migrate
 npm run db:seed
 ```
 
+To seed up to 30 feed posts for one existing account, set `FEED_SEED_EMAIL` and run the feed seeder directly with `npx sequelize-cli db:seed --seed 20261101192000-demo-feed-posts.cjs`. The email is read at runtime and is not stored in the seeder.
+
 ### 7. Start the development server
 
 ```bash

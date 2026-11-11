@@ -1,6 +1,7 @@
 import { AppError } from "@utils/AppError";
 import postRepository from "@modules/posts/post.repository";
 import { FeedCursor } from "@modules/posts/post.types";
+import { publishFeedEvent } from "@modules/posts/feed-events";
 
 const notFound = () => new AppError(404, "Post not found");
 
@@ -17,7 +18,16 @@ const postService = {
     content: string | null | undefined,
     userId: number,
     uploadIds?: number[],
-  ) => postRepository.createPost(content, userId, uploadIds),
+  ) =>
+    postRepository
+      .createPost(content, userId, uploadIds)
+      .then((post) => {
+        publishFeedEvent({
+          type: "post.created",
+          data: { postId: post.id, userId },
+        });
+        return post;
+      }),
 
   getPostDetails: async (id: number, userId: number) => {
     const post = await postRepository.getPostDetails(id, userId);
@@ -33,6 +43,15 @@ const postService = {
       }
       throw notFound();
     }
+    publishFeedEvent({
+      type: "post.updated",
+      data: {
+        postId: id,
+        userId,
+        content: post.content,
+        updatedAt: post.updatedAt.toISOString(),
+      },
+    });
     return post;
   },
 
@@ -44,17 +63,26 @@ const postService = {
       }
       throw notFound();
     }
+    publishFeedEvent({ type: "post.deleted", data: { postId: id, userId } });
     return { deleted: true };
   },
 
   likePost: async (id: number, userId: number) => {
     await assertPostExists(id);
-    return postRepository.likePost(id, userId);
+    const { like, created } = await postRepository.likePost(id, userId);
+    if (created) {
+      publishFeedEvent({ type: "post.liked", data: { postId: id, userId } });
+    }
+    return like;
   },
 
   unlikePost: async (id: number, userId: number) => {
     await assertPostExists(id);
-    return postRepository.unlikePost(id, userId);
+    const unliked = await postRepository.unlikePost(id, userId);
+    if (unliked) {
+      publishFeedEvent({ type: "post.unliked", data: { postId: id, userId } });
+    }
+    return unliked;
   },
 
   getPostLikes: async (id: number) => {
@@ -68,12 +96,30 @@ const postService = {
     // Check if the post exists before adding a comment
     await assertPostExists(id);
     // Add the comment to the post
-    return postRepository.addComment(id, userId, content);
+    const comment = await postRepository.addComment(id, userId, content);
+    publishFeedEvent({
+      type: "comment.created",
+      data: {
+        postId: id,
+        comment: {
+          id: comment.id,
+          userId: comment.userId,
+          content: comment.content,
+          createdAt: comment.createdAt.toISOString(),
+          updatedAt: comment.updatedAt.toISOString(),
+        },
+      },
+    });
+    return comment;
   },
 
   deleteComment: async (id: number, commentId: number, userId: number) => {
     const deleted = await postRepository.deleteComment(id, commentId, userId);
     if (!deleted) throw new AppError(404, "Comment not found");
+    publishFeedEvent({
+      type: "comment.deleted",
+      data: { postId: id, commentId },
+    });
     return { deleted: true };
   },
 
@@ -95,6 +141,15 @@ const postService = {
       content,
     );
     if (!comment) throw new AppError(404, "Comment not found");
+    publishFeedEvent({
+      type: "comment.updated",
+      data: {
+        postId: id,
+        commentId,
+        content: comment.content,
+        updatedAt: comment.updatedAt.toISOString(),
+      },
+    });
     return comment;
   },
 };
