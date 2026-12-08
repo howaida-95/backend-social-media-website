@@ -1,0 +1,10 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const migrationsPath = path.join(rootDir, 'src/database/migrations');
+const seedersPath = path.join(rootDir, 'src/database/seeders');
+
+export const config = path.join(rootDir, 'src/database/config/database.cjs');
+export { migrationsPath as 'migrations-path' };
+export { seedersPath as 'seeders-path' };

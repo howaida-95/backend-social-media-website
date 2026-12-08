@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Project-based interview practice guide to authentication, Google OAuth and OpenID Connect, sessions, and role-based access control.">
+  <title>Authentication, OAuth/OIDC & RBAC | Interview Practice</title>
+  <style>
+    :root{color-scheme:light;--ink:#17243a;--muted:#53647b;--line:#d9e2ef;--paper:#fff;--bg:#f1f5fa;--blue:#2459a6;--pale:#eaf2ff;--green:#13795b;--amber:#8a5900;--code:#111d30;--shadow:0 14px 40px #19365c12}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--blue)}.wrap{max-width:1100px;margin:auto;padding:30px 22px 70px}.hero{padding:42px clamp(22px,5vw,58px);border-radius:22px;background:linear-gradient(125deg,#10294c,#2459a6);color:white;box-shadow:var(--shadow)}.hero p{max-width:760px;color:#e0eaff}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.76rem;font-weight:800;color:#afcbff}.hero h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.1;margin:.35em 0}.meta{display:flex;flex-wrap:wrap;gap:9px}.pill{display:inline-block;padding:4px 11px;border-radius:999px;background:#ffffff20;font-size:.85rem}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;margin-top:24px}.toc{position:sticky;top:14px;align-self:start;padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:16px}.toc strong{display:block;margin-bottom:8px}.toc a{display:block;padding:5px 0;text-decoration:none;font-size:.91rem}.content{min-width:0}.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,34px);margin-bottom:20px;box-shadow:var(--shadow)}h2{font-size:1.65rem;line-height:1.25;margin:0 0 14px}h3{font-size:1.12rem;margin:24px 0 8px}p{margin:10px 0}li{margin:5px 0}.callout{padding:14px 17px;border-left:4px solid var(--blue);background:var(--pale);border-radius:7px;margin:16px 0}.callout.warn{border-color:#c38416;background:#fff7e6}.callout.good{border-color:var(--green);background:#eaf8f2}.small{color:var(--muted);font-size:.92rem}.map{overflow:auto;border:1px solid var(--line);background:#f8fbff;border-radius:14px;padding:15px}.map svg{display:block;min-width:700px;width:100%;height:auto}.map text{font-family:system-ui,sans-serif;fill:#17243a;font-size:14px}.map .node{fill:white;stroke:#9bb5da;stroke-width:1.6}.map .root{fill:#2459a6;stroke:#2459a6}.map .roottext{fill:white;font-weight:700}.map .edge{stroke:#7188a8;stroke-width:1.6;fill:none}.map .section{fill:#eaf2ff;stroke:#80a4d9}.map .secText{font-weight:700;fill:#204c8b}.steps{counter-reset:step;list-style:none;padding:0}.steps li{counter-increment:step;position:relative;padding:2px 0 15px 48px}.steps li:before{content:counter(step);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:white;font-weight:800}.code{position:relative;background:var(--code);color:#e5efff;padding:17px 19px;border-radius:12px;overflow:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}.label{font-size:.8rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:800}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tile{padding:16px;border:1px solid var(--line);border-radius:12px;background:#fbfdff}.tile h3{margin:0 0 5px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:600px}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:10px 12px}th{background:#f3f7fc}.qa details{padding:13px 0;border-bottom:1px solid var(--line)}.qa summary{font-weight:750;cursor:pointer}.qa details p{margin:10px 0 0 18px}.footer{text-align:center;color:var(--muted);padding:20px}
+    @media(max-width:800px){.layout{grid-template-columns:1fr}.toc{position:static}.toc nav{columns:2}.grid{grid-template-columns:1fr}.wrap{padding:16px 12px 45px}}
+    @media print{body{background:white}.wrap{max-width:none;padding:0}.hero,.card{box-shadow:none}.layout{display:block}.toc{position:static;margin-bottom:15px}.content .card{break-inside:avoid}.code{white-space:pre-wrap;overflow-wrap:anywhere}.map svg{min-width:0}.hero{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div class="eyebrow">Project-based interview practice</div>
+    <h1>Authentication, OAuth/OIDC &amp; RBAC</h1>
+    <p>A clear walkthrough of how this social-media app identifies users, restores sessions, delegates sign-in to Google, and protects resources. Includes snippets, a mind map, and interview answers.</p>
+    <div class="meta"><span class="pill">React + Express + TypeScript</span><span class="pill">MySQL + Sequelize</span><span class="pill">Google OAuth 2.0 + OIDC</span></div>
+  </header>
+  <div class="layout">
+    <aside class="toc"><strong>On this page</strong><nav>
+      <a href="#map">Mind map</a><a href="#model">Core concepts</a><a href="#local">Local authentication</a><a href="#frontend">Frontend + backend</a><a href="#oauth">Google OAuth/OIDC</a><a href="#session">Session lifecycle</a><a href="#rbac">Authorization / RBAC</a><a href="#snippets">Practice snippets</a><a href="#security">Security checklist</a><a href="#qa">Interview Q&amp;A</a><a href="#pitch">60-second answer</a>
+    </nav></aside>
+    <div class="content">
+      <section class="card" id="map"><h2>Mind map</h2><p class="small">Start at the center. Follow an authentication branch to answer “who are you?” and an authorization branch to answer “what may you do?”</p>
+        <div class="map"><svg viewBox="0 0 1000 470" role="img" aria-label="Mind map: auth and access control branches into local login, OAuth with OIDC, session lifecycle, RBAC, and security">
+          <path class="edge" d="M500 235L345 100M500 235L345 235M500 235L345 370M500 235L655 100M500 235L655 235M500 235L655 370"/>
+          <rect class="node root" x="405" y="205" width="190" height="60" rx="18"/><text class="roottext" x="500" y="230" text-anchor="middle">AUTH &amp; ACCESS</text><text class="roottext" x="500" y="250" text-anchor="middle">CONTROL</text>
+          <rect class="node section" x="245" y="65" width="200" height="64" rx="13"/><text class="secText" x="345" y="91" text-anchor="middle">Local authentication</text><text x="345" y="113" text-anchor="middle">register • bcrypt • login</text>
+          <rect class="node" x="25" y="48" width="180" height="95" rx="12"/><text x="115" y="78" text-anchor="middle">Validate input</text><text x="115" y="100" text-anchor="middle">Store hash</text><text x="115" y="122" text-anchor="middle">Create session</text><path class="edge" d="M245 97H205"/>
+          <rect class="node section" x="245" y="203" width="200" height="64" rx="13"/><text class="secText" x="345" y="229" text-anchor="middle">OAuth 2.0 + OIDC</text><text x="345" y="251" text-anchor="middle">Google identity</text>
+          <rect class="node" x="25" y="190" width="180" height="95" rx="12"/><text x="115" y="220" text-anchor="middle">state + redirect</text><text x="115" y="242" text-anchor="middle">code + ID token</text><text x="115" y="264" text-anchor="middle">our own session</text><path class="edge" d="M245 235H205"/>
+          <rect class="node section" x="245" y="337" width="200" height="64" rx="13"/><text class="secText" x="345" y="363" text-anchor="middle">Session lifecycle</text><text x="345" y="385" text-anchor="middle">access + refresh</text>
+          <rect class="node" x="25" y="323" width="180" height="95" rx="12"/><text x="115" y="353" text-anchor="middle">httpOnly cookies</text><text x="115" y="375" text-anchor="middle">rotation + revoke</text><text x="115" y="397" text-anchor="middle">/me restore</text><path class="edge" d="M245 369H205"/>
+          <rect class="node section" x="555" y="65" width="200" height="64" rx="13"/><text class="secText" x="655" y="91" text-anchor="middle">Authentication</text><text x="655" y="113" text-anchor="middle">identify caller → 401</text>
+          <rect class="node" x="795" y="48" width="180" height="95" rx="12"/><text x="885" y="78" text-anchor="middle">verify JWT</text><text x="885" y="100" text-anchor="middle">load active user</text><text x="885" y="122" text-anchor="middle">attach req.user</text><path class="edge" d="M755 97H795"/>
+          <rect class="node section" x="555" y="203" width="200" height="64" rx="13"/><text class="secText" x="655" y="229" text-anchor="middle">Authorization / RBAC</text><text x="655" y="251" text-anchor="middle">permission → 403</text>
+          <rect class="node" x="795" y="190" width="180" height="95" rx="12"/><text x="885" y="220" text-anchor="middle">user / admin roles</text><text x="885" y="242" text-anchor="middle">ownership checks</text><text x="885" y="264" text-anchor="middle">server-side policy</text><path class="edge" d="M755 235H795"/>
+          <rect class="node section" x="555" y="337" width="200" height="64" rx="13"/><text class="secText" x="655" y="363" text-anchor="middle">Security</text><text x="655" y="385" text-anchor="middle">CSRF • XSS • rate limits</text>
+          <rect class="node" x="795" y="323" width="180" height="95" rx="12"/><text x="885" y="353" text-anchor="middle">short-lived tokens</text><text x="885" y="375" text-anchor="middle">state + exact redirect</text><text x="885" y="397" text-anchor="middle">least privilege</text><path class="edge" d="M755 369H795"/>
+        </svg></div>
+      </section>
+      <section class="card" id="model"><h2>1. Keep the concepts separate</h2>
+        <div class="grid"><div class="tile"><h3>Authentication</h3><p>Proves the caller’s identity. In this app, `authenticate` verifies the access JWT, loads an active user, and assigns it to `req.user`.</p></div><div class="tile"><h3>Authorization</h3><p>Decides whether that identified user may perform this operation. This app has post ownership checks and `user`/`admin` role data; it does not yet have general role-check middleware.</p></div><div class="tile"><h3>OAuth 2.0</h3><p>Delegated authorization framework. The Authorization Code flow lets the backend securely exchange a one-time code with Google.</p></div><div class="tile"><h3>OpenID Connect (OIDC)</h3><p>An identity layer on OAuth 2.0. The `openid` scope requests an ID token, which the backend verifies to learn the Google subject (`sub`) and claims.</p></div></div>
+        <div class="callout"><strong>Interview distinction:</strong> OAuth access tokens authorize access to a provider API. An OIDC ID token makes an identity assertion. This app then issues its own access JWT and refresh token for its own API.</div>
+      </section>
+      <section class="card" id="local"><h2>2. Local authentication: step by step</h2>
+        <ol class="steps"><li><strong>Register:</strong> validate the request, check email and username uniqueness, hash the password, save a local user with role `user`, and create a session.</li><li><strong>Login:</strong> find the account, compare the submitted password with the stored hash, reject inactive accounts, and create the session. Use a generic invalid-credentials response.</li><li><strong>Issue cookies:</strong> set a short-lived signed access JWT and a random opaque refresh token as httpOnly cookies.</li><li><strong>Protect requests:</strong> `authenticate` reads a Bearer token or access cookie, verifies it, fetches the current user, checks `isActive`, then sets `req.user`.</li><li><strong>Restore and renew:</strong> the frontend calls `/auth/me`; when the access token expires, it posts to `/auth/refresh-token`, which rotates the refresh token.</li><li><strong>Logout:</strong> revoke the refresh-token row and clear both cookies. Password reset also revokes the user’s refresh sessions.</li></ol>
+        <p class="label">Project locations</p><p><code>backend/src/modules/auth/auth.service.ts</code>, <code>auth.controller.ts</code>, <code>auth.routes.ts</code>, <code>middlewares/auth.middleware.ts</code>, <code>utils/jwt.ts</code>. Frontend session restore and refresh live in <code>frontend/src/features/auth/context/AuthProvider.tsx</code> and <code>frontend/src/api/axios.ts</code>.</p>
+      </section>
+      <section class="card" id="frontend"><h2>3. Frontend + backend: request-by-request walkthrough</h2>
+        <p>This section follows what the person sees in React and what the API does for the same action. The frontend never reads or stores the JWT: cookies are sent by the browser.</p>
+        <div class="tablewrap"><table><thead><tr><th>User action / frontend</th><th>Backend response / effect</th><th>What happens next</th></tr></thead><tbody>
+          <tr><td><strong>Register:</strong> React Hook Form validates fields with the signup schema, then <code>authService.register</code> POSTs to <code>/auth/register</code> using the shared Axios client.</td><td>Express validates the body, creates a local user with a hashed password and role <code>user</code>, then sets access and refresh cookies.</td><td>API returns the public user and access expiry. <code>AuthProvider.register</code> stores the user in React state and schedules proactive refresh; the form navigates to the home route.</td></tr>
+          <tr><td><strong>Login:</strong> Sign-in form validates locally and calls <code>login({ email, password })</code>.</td><td><code>POST /auth/login</code> verifies password and active status; response sets cookies and returns public user/expiry.</td><td>AuthProvider updates in-memory user state and schedules refresh. React navigates home. No token is placed in localStorage.</td></tr>
+          <tr><td><strong>Reload / direct protected URL:</strong> AuthProvider starts in loading state and calls <code>GET /auth/me</code>. Axios sends credentials.</td><td>Authentication middleware reads access cookie, verifies JWT, loads active user. If access is expired, the Axios 401 interceptor attempts refresh and retries the original request.</td><td>On success React sets user and removes loading state; ProtectedRoute renders the page. On failed restore, it clears user and ProtectedRoute redirects to sign-in.</td></tr>
+          <tr><td><strong>Access-token renewal:</strong> AuthProvider proactively schedules refresh shortly before expiry; a 401 is the backup path. Concurrent tabs coordinate through a lock and BroadcastChannel.</td><td><code>POST /auth/refresh-token</code> uses the refresh cookie, validates its stored hash, rotates it, and sets a new pair of cookies.</td><td>Frontend updates session user/expiry and retries pending API work. The refresh helper uses a dedicated Axios instance to avoid recursively intercepting refresh failures.</td></tr>
+          <tr><td><strong>Logout:</strong> UI calls <code>authService.logout()</code>.</td><td><code>POST /auth/logout</code> revokes the refresh-token row and clears cookies.</td><td>AuthProvider clears user and timer in a <code>finally</code> block. ProtectedRoute then redirects to sign-in.</td></tr>
+          <tr><td><strong>Forgot/reset password:</strong> forms validate input and call their auth service methods; reset token is submitted with the new password.</td><td>Backend rate-limits forgot requests, avoids revealing whether email exists, stores a hash of a random reset token, and invalidates refresh sessions after successful reset.</td><td>Frontend presents a generic confirmation and handles success/error UI; it does not determine whether an account exists.</td></tr>
+        </tbody></table></div>
+        <p class="label">Frontend session code pattern from this project</p>
+        <pre class="code"><code>// AuthProvider: after login/register succeeds
+const { user, accessTokenExpiresAt } = await authService.login(payload);
+setUser(user);
+scheduleProactiveRefresh(accessTokenExpiresAt);
+
+// Shared Axios client automatically sends httpOnly cookies
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
+});</code></pre>
+        <p class="small">The React user object is ordinary UI state; it is not proof of authorization. The backend authenticates every protected request independently.</p>
+      </section>
+      <section class="card" id="oauth"><h2>3. Google OAuth 2.0 + OIDC: complete flow</h2>
+        <ol class="steps"><li><strong>Frontend starts:</strong> user clicks Continue with Google. <code>AuthProvider.startGoogleLogin</code> does a full-page navigation to <code>VITE_API_URL + /auth/google</code>; it does not call Google from Axios.</li><li><strong>Backend redirects:</strong> Express generates cryptographically random <code>state</code>, stores it in a short-lived httpOnly cookie, and redirects to Google with scopes <code>openid email profile</code>.</li><li><strong>Provider interaction:</strong> the user signs in and consents at Google. Google redirects to the registered backend callback with a one-time <code>code</code> and the same <code>state</code>.</li><li><strong>Backend callback:</strong> checks state against the cookie and handles provider errors. It exchanges the code using the server-only client secret.</li><li><strong>Identity verification:</strong> backend verifies the returned ID token with the expected Google client ID as audience, then reads <code>sub</code>, email, and profile claims.</li><li><strong>Account mapping:</strong> app finds the user by Google subject. It rejects unsafe silent linking to an existing local-password account; otherwise it links or creates a Google user.</li><li><strong>Our session:</strong> backend creates its own access/refresh session, sets cookies, and redirects to the frontend home URL. Google tokens are not used as the app’s ongoing session.</li><li><strong>Frontend resumes:</strong> browser loads the SPA with cookies already set. AuthProvider calls <code>/auth/me</code>, receives the public user, and updates React state. If callback redirects to <code>/signIn?error=...</code>, SignIn reads the query parameter and displays a friendly error.</li></ol>
+        <p class="label">Frontend code pattern</p><pre class="code"><code>// Full-page navigation is required for the provider redirect flow
+const startGoogleLogin = () => {
+  window.location.assign(authService.getGoogleAuthUrl());
+};
+
+// On return, AuthProvider restores the app session with GET /auth/me
+// Browser sends the httpOnly cookies; JavaScript cannot inspect them.</code></pre>
+        <div class="callout warn"><strong>Project accuracy:</strong> Google auth is implemented in <code>auth.routes.ts</code>, <code>auth.controller.ts</code>, and <code>auth.service.ts</code>. The checked-in <code>backend/docs/oauth.md</code> describes a simpler JWT-only session; current code issues <em>both</em> an access JWT cookie and a rotating opaque refresh-token cookie. Use the current code behavior in your interview answer.</div>
+      </section>
+      <section class="card" id="session"><h2>4. Session lifecycle and token roles</h2>
+        <div class="tablewrap"><table><thead><tr><th>Artifact</th><th>Purpose</th><th>Project behavior</th></tr></thead><tbody><tr><td>Google authorization code</td><td>One-time proof to exchange with Google</td><td>Backend exchanges it in <code>loginWithGoogleCode</code></td></tr><tr><td>Google ID token</td><td>OIDC identity assertion</td><td>Backend verifies signature/audience; uses <code>sub</code> as Google identity</td></tr><tr><td>Google access token</td><td>Calls Google APIs</td><td>Not the app’s API session</td></tr><tr><td>App access JWT</td><td>Authenticates calls to this app</td><td>Signed with user ID and role; short-lived; `token` httpOnly cookie</td></tr><tr><td>Opaque refresh token</td><td>Obtains a fresh access token/session pair</td><td>Random value; only its SHA-256 hash is stored; rotated and revocable</td></tr></tbody></table></div>
+        <p>Rotation means the old refresh token is revoked when used and replaced. If a revoked token is reused, the service revokes the user’s outstanding refresh tokens as a reuse response.</p>
+        <p class="small">Browser cookie settings in <code>utils/jwt.ts</code>: httpOnly, SameSite=Lax, Secure in production, path `/`. The API client uses <code>withCredentials: true</code>; CORS must allow the exact frontend origin and credentials.</p>
+      </section>
+      <section class="card" id="rbac"><h2>6. Authorization: RBAC and resource ownership</h2>
+        <p><strong>RBAC</strong> assigns permissions through roles. The user model stores <code>user</code> or <code>admin</code>; the JWT also carries the role and the authenticated database user is attached to <code>req.user</code>. A role check should happen after authentication. For a resource such as a post, authorization must also check ownership or an admin policy.</p>
+        <div class="callout warn"><strong>Current implementation boundary:</strong> auth middleware authenticates but does not authorize by role. Post update/delete uses owner-scoped service/repository operations and returns 403 when the post exists but belongs to someone else. No generic <code>requireRole</code> middleware was found. The snippet below is a practice pattern, not a claim that this middleware already exists.</div>
+        <p>Good status-code rule: <strong>401</strong> means missing/invalid authentication; <strong>403</strong> means identity is known but the action is not permitted. Avoid trusting a role sent in the request body or a frontend-only check.</p>
+        <p><strong>Frontend role behavior:</strong> React can use <code>user.role</code> to show/hide admin navigation or controls for a smoother experience. This is only presentation. Even if a user edits client state or calls the API directly, backend middleware/service policy must reject unauthorized actions.</p>
+        <pre class="code"><code>// Presentation-only: useful UX, never the security boundary
+{user?.role === 'admin' && <AdminNavigation />}
+
+// Actual enforcement belongs on the API route/service:
+adminRoutes.delete('/users/:id', authenticate, requireRole('admin'), controller.removeUser);</code></pre>
+      </section>
+      <section class="card" id="snippets"><h2>7. Snippets to practice explaining</h2>
+        <p class="label">A. Project pattern: authentication middleware</p>
+        <pre class="code"><code>const token = bearerToken || req.cookies?.[ACCESS_COOKIE_NAME];
+if (!token) throw new AppError(401, 'Unauthorized');
+
+const decoded = verifyAccessToken(token);
+const user = await User.findByPk(decoded.userId);
+if (!user || !user.isActive) throw new AppError(401, 'Unauthorized');
+
+req.user = user;
+next();</code></pre>
+        <p class="label">B. Interview pattern: role guard (add after authenticate)</p>
+        <pre class="code"><code>type Role = 'user' | 'admin';
+
+export const requireRole = (...allowed: Role[]) =>
+  (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.user) return next(new AppError(401, 'Unauthorized'));
+    if (!allowed.includes(req.user.role)) {
+      return next(new AppError(403, 'Forbidden'));
+    }
+    next();
+  };
+
+// Example: authenticate first, then authorize
+adminRoutes.delete('/users/:id', authenticate, requireRole('admin'), controller.removeUser);</code></pre>
+        <p class="label">C. Project pattern: ownership authorization</p>
+        <pre class="code"><code>// Route authenticates caller; controller passes req.user.id to service.
+const post = await postRepository.updatePost(postId, userId, content);
+if (!post) {
+  if (await postRepository.postExists(postId)) {
+    throw new AppError(403, 'You cannot update this post');
+  }
+  throw new AppError(404, 'Post not found');
+}</code></pre>
+        <p class="small">Practical improvement to discuss: use database updates constrained by both resource ID and owner ID so the authorization condition is enforced in the query; define explicit admin override only if product policy requires it.</p>
+      </section>
+      <section class="card" id="security"><h2>8. Security points interviewers expect</h2>
+        <ul><li>Hash passwords with a password-hashing algorithm; never store plaintext. Here the project uses its password utility.</li><li>Keep OAuth client secret on the backend; restrict redirect URIs exactly.</li><li>Use unpredictable OAuth <code>state</code> and compare callback state to the browser’s stored value.</li><li>Verify the OIDC ID token, including signature and audience; identify Google accounts by stable <code>sub</code>, not mutable email alone.</li><li>Use httpOnly cookies to reduce JavaScript access to tokens; because cookies are sent automatically, account for CSRF with SameSite and appropriate CSRF defenses for deployment topology.</li><li>Use short-lived access tokens and refresh rotation/revocation. Store only refresh-token hashes server-side.</li><li>Enforce authorization on the backend for every protected action; frontend route guards are only user experience.</li><li>Prevent privilege escalation: public registration chooses `user`; privileged role assignment must be admin-controlled.</li><li>Rate-limit login, reset-password, and OAuth entry points; return generic credential/reset responses to reduce account enumeration.</li></ul>
+      </section>
+      <section class="card qa" id="qa"><h2>9. Interview questions and concise answers</h2>
+        <details><summary>What is the difference between OAuth and OIDC?</summary><p>OAuth 2.0 delegates authorization to access resources. OIDC adds a standardized identity layer, including an ID token and identity claims. This app requests <code>openid</code> and verifies Google’s ID token.</p></details>
+        <details><summary>Why use Authorization Code flow on the server?</summary><p>The browser receives a short-lived one-time code. The backend exchanges it with the client secret kept server-side, which avoids exposing that secret in the SPA.</p></details>
+        <details><summary>Why issue our own session after Google login?</summary><p>Our API needs an app-owned identity and session policy. We map Google’s verified subject to a local user, then issue our own access and refresh cookies. Google is not consulted for every app API request.</p></details>
+        <details><summary>Why do we use both access and refresh tokens?</summary><p>The access token is short-lived and used for API authentication. The longer-lived opaque refresh token renews the session and can be rotated or revoked server-side.</p></details>
+        <details><summary>What does state protect against?</summary><p>It binds the OAuth callback to the login attempt started in this browser, mitigating login CSRF. The app generates random state, stores it, compares the callback value, and clears the cookie.</p></details>
+        <details><summary>What is the difference between RBAC and ownership?</summary><p>RBAC grants capability based on a role, such as admin access to moderation. Ownership is resource-specific, such as allowing a member to edit their own post. Real applications often need both.</p></details>
+        <details><summary>Where would you enforce admin-only access?</summary><p>After authentication in backend middleware or service policy, using the trusted user loaded from the database. Return 403 when the authenticated user lacks permission. Hiding an admin button in React is not enforcement.</p></details>
+        <details><summary>How does this project protect post edits?</summary><p>The authenticated user ID is passed into the service/repository operation. If the post exists but that user cannot update it, the service returns 403; nonexistent posts return 404.</p></details>
+        <details><summary>Why not silently link a Google account by email?</summary><p>An attacker could potentially claim an existing local account. This service rejects linking to an existing local-password account unless a safe explicit linking flow proves account control.</p></details>
+      </section>
+      <section class="card" id="pitch"><h2>10. 60-second project explanation</h2>
+        <div class="callout good"><p>“On the frontend, React validates the auth forms and Axios sends credentials. The backend validates requests, verifies passwords, and sets httpOnly access and refresh cookies. AuthProvider keeps the public user in memory, restores it with `/auth/me`, and schedules refresh; Axios retries a failed request after refresh. The JWT is never stored in JavaScript-accessible storage.</p><p>For Google sign-in, the frontend performs a full-page redirect to our backend. The backend creates and validates state, exchanges Google’s code, verifies the OIDC ID token, maps the Google subject to a local user, and sets our own session cookies. The SPA then loads and restores the user through `/auth/me`. Authorization is separate: React can show role-specific controls, but post ownership checks run on the backend. The user model has `user` and `admin` roles, though generic role middleware is not implemented yet.”</p></div>
+        <h3>Practice order</h3><ol><li>Explain authentication versus authorization.</li><li>Walk both sides of local sign-in: React form → Axios → API → cookies → AuthProvider state.</li><li>Draw session restore and refresh, including the 401 retry and multi-tab coordination.</li><li>Walk through Google redirect, callback, state, code exchange, ID-token verification, user mapping, and frontend session restore.</li><li>Show backend role/ownership enforcement and explain what React role-based UI can and cannot guarantee.</li><li>Finish with cookie, token, CSRF, and account-linking tradeoffs.</li></ol>
+      </section>
+    </div>
+  </div>
+  <footer class="footer">Prepared from this repository’s current auth implementation. Open locally in a browser; use Print → Save as PDF for offline practice.</footer>
+</main>
+</body>
+</html>
