@@ -4,6 +4,7 @@ Responsible for creating/configuring your Sequelize instance.
 */
 
 import { Sequelize } from 'sequelize';
+import mysql2 from 'mysql2';
 
 import { env } from './env';
 
@@ -15,6 +16,9 @@ const sequelize = new Sequelize(
     host: env.database.host,
     port: env.database.port,
     dialect: 'mysql',
+    // Sequelize loads dialect drivers dynamically; this explicit reference
+    // ensures Vercel includes mysql2 in the serverless function bundle.
+    dialectModule: mysql2,
     logging: env.nodeEnv === 'development' ? console.log : false,
 
     define: {
