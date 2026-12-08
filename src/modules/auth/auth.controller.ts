@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
+import type { AuthenticatedRequest } from '../../types/authenticated-request';
 import crypto from 'crypto';
 import authService from '@modules/auth/auth.service';
 import {
@@ -100,7 +101,7 @@ logout does two things:
     }
   },
 
-  me: async (req: Request, res: Response, next: NextFunction) => {
+  me: async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       if (!req.user) {
         throw new AppError(401, 'Unauthorized');

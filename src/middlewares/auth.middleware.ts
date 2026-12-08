@@ -1,4 +1,5 @@
-import { NextFunction, Request, Response } from 'express';
+import { NextFunction, Response } from 'express';
+import type { AuthenticatedRequest } from '../types/authenticated-request';
 import User from '@modules/users/user.model';
 import { ACCESS_COOKIE_NAME, verifyAccessToken } from '@utils/jwt';
 import { AppError } from '@utils/AppError';
@@ -18,7 +19,7 @@ Middleware accepting both = flexibility, not a hole, as long as the SPA doesn’
 
 */
 export const authenticate = async (
-  req: Request,
+  req: AuthenticatedRequest,
   _res: Response,
   next: NextFunction,
 ) => {

@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import type { AuthenticatedRequest } from "../../types/authenticated-request";
 import { AppError } from "@utils/AppError";
 import messageService from "@modules/messages/message.service";
 import { decodeCursor, encodeCursor, parseLimit } from "@utils/pagination";
@@ -12,7 +13,7 @@ const MAX_LIMIT = 100; // Maximum limit for messages per page
 const DEFAULT_CONVERSATION_LIMIT = 20; // Default limit for conversations per page
 const MAX_CONVERSATION_LIMIT = 50; // Maximum limit for conversations per page
 
-const getCurrentUserId = (req: Request): number => {
+const getCurrentUserId = (req: AuthenticatedRequest): number => {
   if (!req.user) {
     throw new AppError(401, "Unauthorized");
   }

@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import type { AuthenticatedRequest } from "../../types/authenticated-request";
 import { AppError } from "@utils/AppError";
 import postService from "@modules/posts/post.service";
 import { subscribeToFeed } from "@modules/posts/feed-events";
@@ -30,7 +31,7 @@ Use page/offset for:
   Public APIs where clients might page through everything
   Anywhere duplicates or skipped items would be a visible bug
 */
-const getUserId = (req: Request): number => {
+const getUserId = (req: AuthenticatedRequest): number => {
   if (!req.user) throw new AppError(401, "Unauthorized");
   return req.user.id;
 };

@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import type { AuthenticatedRequest } from '../../types/authenticated-request';
 import { AppError } from '@utils/AppError';
 import { saveUploadedImage } from '@modules/uploads/uploads.service';
 import type { UploadPurpose } from '@modules/uploads/uploads.types';
@@ -12,7 +13,7 @@ const ALLOWED_PURPOSES: UploadPurpose[] = [
 ];
 
 const uploadsController = {
-  uploadImage: async (req: Request, res: Response) => {
+  uploadImage: async (req: AuthenticatedRequest, res: Response) => {
     if (!req.user) {
       throw new AppError(401, 'Unauthorized');
     }
