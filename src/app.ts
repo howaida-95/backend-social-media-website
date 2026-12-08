@@ -18,6 +18,8 @@ import authRoutes from "@modules/auth/auth.routes";
 import postRoutes from "@modules/posts/post.routes";
 import uploadRoutes from "@modules/uploads/uploads.routes";
 import messageRoutes from "@modules/messages/message.routes";
+import "@database/models";
+import { connectDatabase } from "@config/database";
 import { env } from "@config/env";
 import { AppError } from "@utils/AppError";
 
@@ -46,6 +48,17 @@ app.get("/api/health", (_req, res) => {
     success: true,
     message: "API is running",
   });
+});
+
+// Vercel invokes the exported Express app without running src/server.ts.
+// Connect lazily on the first API request and reuse the connection per instance.
+app.use(async (_req, _res, next) => {
+  try {
+    await connectDatabase();
+    return next();
+  } catch (error) {
+    return next(error);
+  }
 });
 
 // auth routes

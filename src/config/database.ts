@@ -26,16 +26,24 @@ const sequelize = new Sequelize(
   }
 );
 
-const connectDatabase = async () => {
-  try {
-    await sequelize.authenticate();
-    // await sequelize.sync(); // NOT USED IN PRODUCTION
-    console.log('Database connected successfully');
-  } catch (error) {
-    console.error('Database connection failed:', error);
+let connectionPromise: Promise<void> | null = null;
 
-    throw error;
+const connectDatabase = (): Promise<void> => {
+  if (!connectionPromise) {
+    connectionPromise = sequelize
+      .authenticate()
+      .then(() => {
+        // await sequelize.sync(); // NOT USED IN PRODUCTION
+        console.log('Database connected successfully');
+      })
+      .catch((error: unknown) => {
+        connectionPromise = null;
+        console.error('Database connection failed:', error);
+        throw error;
+      });
   }
+
+  return connectionPromise;
 };
 
 export { sequelize, connectDatabase };
