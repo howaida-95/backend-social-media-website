@@ -19,6 +19,12 @@ const sequelize = new Sequelize(
     // Sequelize loads dialect drivers dynamically; this explicit reference
     // ensures Vercel includes mysql2 in the serverless function bundle.
     dialectModule: mysql2,
+    // TiDB Cloud public endpoints require TLS. Node.js trusts the CA used by
+    // TiDB Cloud Starter/Essential, so no bundled CA certificate is needed.
+    dialectOptions:
+      env.nodeEnv === 'production'
+        ? { ssl: { minVersion: 'TLSv1.2' } }
+        : undefined,
     logging: env.nodeEnv === 'development' ? console.log : false,
 
     define: {
