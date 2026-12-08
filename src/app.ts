@@ -17,6 +17,7 @@ import path from "path";
 import authRoutes from "@modules/auth/auth.routes";
 import postRoutes from "@modules/posts/post.routes";
 import uploadRoutes from "@modules/uploads/uploads.routes";
+import messageRoutes from "@modules/messages/message.routes";
 import { env } from "@config/env";
 import { AppError } from "@utils/AppError";
 
@@ -52,6 +53,7 @@ app.use("/api/v1/auth", authRoutes);
 // posts and feed routes
 app.use("/api/v1", postRoutes);
 app.use("/api/v1/uploads", uploadRoutes);
+app.use("/api/v1", messageRoutes);
 
 // 404 route
 app.use((_req, res) => {

@@ -72,9 +72,3 @@ export interface FeedClient {
   response: Response; // This represents the Express HTTP response object.
   heartbeat: NodeJS.Timeout; // Timer that sends periodic heartbeat events to the client.
 }
-
-/* Cursor used to fetch the next page of posts. */
-export interface FeedCursor {
-  createdAt: Date;
-  id: number;
-}

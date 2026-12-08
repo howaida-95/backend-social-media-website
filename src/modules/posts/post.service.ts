@@ -1,6 +1,6 @@
 import { AppError } from "@utils/AppError";
 import postRepository from "@modules/posts/post.repository";
-import { FeedCursor } from "@modules/posts/post.types";
+import type { Cursor } from "@utils/pagination";
 import { publishFeedEvent } from "@modules/posts/feed-events";
 
 const notFound = () => new AppError(404, "Post not found");
@@ -11,7 +11,7 @@ const assertPostExists = async (id: number) => {
 };
 
 const postService = {
-  getFeed: (limit: number, cursor: FeedCursor | null, userId: number) =>
+  getFeed: (limit: number, cursor: Cursor | null, userId: number) =>
     postRepository.getFeed(limit, cursor, userId),
 
   createPost: (

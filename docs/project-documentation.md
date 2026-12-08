@@ -441,7 +441,8 @@ POST   /api/v1/stories/:id/view
 # Messages
 GET    /api/v1/messages/conversations
 GET    /api/v1/messages/:userId
-POST   /api/v1/messages
+POST   /api/v1/messages/:userId
+POST   /api/v1/messages/:userId/read
 
 # Notifications
 GET    /api/v1/notifications
@@ -467,6 +468,31 @@ Errors:
   "errors": []
 }
 ```
+
+### Messaging API (implemented)
+
+All messaging routes require the authenticated session. Conversation history and
+read updates are scoped to the current user and the requested peer. A user
+cannot message themselves; the recipient must be an active user.
+
+| Method and path | Behavior |
+|---|---|
+| `GET /api/v1/messages/conversations?limit=20&cursor=…` | Returns the inbox, latest message per peer, safe peer profile fields, unread count, and cursor pagination. |
+| `GET /api/v1/messages/:userId?limit=30&cursor=…` | Returns a participant-scoped message page in chronological display order. |
+| `POST /api/v1/messages/:userId` | Sends `{ "text": "optional", "uploadId": 123 }`; requires non-empty text or a sender-owned upload with purpose `message`. |
+| `POST /api/v1/messages/:userId/read` | Marks messages received from this peer as read and returns the remaining unread count. |
+
+Page sizes are capped (50 conversations, 100 messages). Message image URLs are
+derived from the persisted upload, and an upload can only be attached to one
+message.
+
+Socket.IO authenticates the existing httpOnly `token` cookie during the
+handshake. Connected sockets join only their authenticated `user:<id>` room;
+clients cannot request arbitrary rooms. After a message is persisted, the
+server emits `message:new` to the sender's and recipient's user rooms with the
+safe message response shape above. REST remains the source of truth for history
+and reconnect recovery. When messages are marked read, `message:read` is emitted
+to both participants with `readerId`, `peerId`, and `readThroughMessageId`.
 
 ---
 

@@ -1,8 +1,8 @@
 import { Request, Response } from "express";
 import { AppError } from "@utils/AppError";
 import postService from "@modules/posts/post.service";
-import { FeedCursor } from "@modules/posts/post.types";
 import { subscribeToFeed } from "@modules/posts/feed-events";
+import { decodeCursor, encodeCursor, parseLimit } from "@utils/pagination";
 
 /*
 difference between offset & cursor pagination:
@@ -44,54 +44,6 @@ const parseId = (value: unknown, name: string): number => {
   return id;
 };
 
-const parseLimit = (value: unknown): number => {
-  if (value === undefined) return 20;
-  if (typeof value !== "string" || !/^\d+$/.test(value)) {
-    throw new AppError(400, "Invalid limit");
-  }
-
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 100) {
-    throw new AppError(400, "Invalid limit");
-  }
-  return parsed;
-};
-
-const decodeCursor = (value: unknown): FeedCursor | null => {
-  if (value === undefined) return null;
-  if (
-    typeof value !== "string" ||
-    value.length > 512 ||
-    !/^[A-Za-z0-9_-]+$/.test(value)
-  ) {
-    throw new AppError(400, "Invalid cursor");
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(
-      Buffer.from(value, "base64url").toString("utf8"),
-    );
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      !("createdAt" in parsed) ||
-      !("id" in parsed) ||
-      typeof parsed.createdAt !== "string" ||
-      typeof parsed.id !== "number" ||
-      !Number.isSafeInteger(parsed.id) ||
-      parsed.id < 1
-    ) {
-      throw new Error();
-    }
-
-    const createdAt = new Date(parsed.createdAt);
-    if (Number.isNaN(createdAt.getTime())) throw new Error();
-    return { createdAt, id: parsed.id };
-  } catch {
-    throw new AppError(400, "Invalid cursor");
-  }
-};
-
 const postController = {
   /*
   Streams feed events to the client using Server-Sent Events (SSE).
@@ -131,7 +83,7 @@ const postController = {
     Reads ?limit= from the URL and turns it into a safe number.
     Query params arrive as strings (or undefined), so a helper like this typically converts to a number
     */
-    const limit = parseLimit(req.query.limit);
+    const limit = parseLimit(req.query.limit, 20, 100);
     /*
     Reads ?cursor= and decodes the opaque token (usually base64) back into something the query can use, 
     like { id: 123 } or { createdAt, id }. 
@@ -167,44 +119,15 @@ const postController = {
     */
     const lastPost = data[data.length - 1];
 
+    // The cursor points to the last returned post; clients pass it back unchanged.
     return res.json({
       data,
       pagination: {
-        nextCursor:
-          hasMore && lastPost
-          /*
-1. It keeps the cursor opaque. If the client sees ?cursor=123, it will start treating it 
-as a post id: guessing 122, building URLs by hand, or relying on its meaning. 
-An opaque token tells clients “don’t touch this, just pass it back.” 
-That lets you change the internals later without breaking anyone.
-2. The cursor often holds more than an id. If you sort by createdAt 
-(or score, or anything non-unique), you need both the sort value 
-and the id as a tiebreaker:
-
-typescript
-{ createdAt: "2026-10-21T10:00:00Z", id: 123 }
-
-You can’t put that cleanly in a URL as a bare value. 
-Base64-encoding the JSON turns it into one safe string: eyJjcmVhdGVkQXQiOi.... 
-Encoding also avoids URL-escaping problems with characters like :, +, and quotes.
-3. It’s easy to change later. If you switch from id ordering to createdAt + id, 
-or add a filter field, the cursor format changes but the API contract (cursor is a string) doesn’t.  
-=> Buffer.from is Node.js’s way of creating a Buffer, a chunk of raw binary data (bytes). 
-It converts things like strings or arrays into bytes so you can convert between formats such as UTF-8 text, base64, and hex.        
-### base64url-encodes the cursor object so the client can pass it back in the next request.          
-          */
-            ? Buffer.from(
-                JSON.stringify({
-                  createdAt: lastPost.createdAt.toISOString(),
-                  id: lastPost.id,
-                }),
-              ).toString("base64url")
-            : null,
+        nextCursor: hasMore && lastPost ? encodeCursor(lastPost) : null,
         hasMore,
       },
     });
   },
-
 
   createPost: async (req: Request, res: Response) => {
     const post = await postService.createPost(

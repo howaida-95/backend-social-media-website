@@ -6,7 +6,7 @@ import Comment from "../comments/comment.model";
 import Like from "../likes/like.model";
 import PostImage from "./post-image.model";
 import Post from "./post.model";
-import { FeedCursor } from "./post.types";
+import type { Cursor } from "@utils/pagination";
 
 /*
 postImageInclude 
@@ -29,7 +29,7 @@ const postImageInclude = () => ({
 });
 
 const postRepository = {
-  getFeed: async (limit: number, cursor: FeedCursor | null, userId: number) => {
+  getFeed: async (limit: number, cursor: Cursor | null, userId: number) => {
     const posts = await Post.findAll({
       limit, // limit the number of posts returned
       where: cursor // if a cursor is provided, filter posts based on the cursor
