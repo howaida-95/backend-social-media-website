@@ -1,7 +1,10 @@
 import { AppError } from "@utils/AppError";
 import postRepository from "@modules/posts/post.repository";
 import type { Cursor } from "@utils/pagination";
+import type { ProfilePostTab } from "@modules/posts/post.types";
 import { publishFeedEvent } from "@modules/posts/feed-events";
+import userRepository from "@modules/users/user.repository";
+import connectionRepository from "@modules/connections/connection.repository";
 
 const notFound = () => new AppError(404, "Post not found");
 
@@ -12,7 +15,31 @@ const assertPostExists = async (id: number) => {
 
 const postService = {
   getFeed: (limit: number, cursor: Cursor | null, userId: number) =>
-    postRepository.getFeed(limit, cursor, userId),
+    postRepository.getPosts(limit, cursor, userId),
+
+  getProfilePosts: async (
+    profileId: number,
+    viewerId: number,
+    tab: ProfilePostTab,
+    limit: number,
+    cursor: Cursor | null,
+  ) => {
+    const profile = await userRepository.findActiveById(profileId);
+    if (!profile) {
+      throw new AppError(404, "User not found");
+    }
+    if (
+      profile.isPrivate &&
+      profileId !== viewerId &&
+      !(await connectionRepository.isAcceptedFollower(viewerId, profileId))
+    ) {
+      throw new AppError(403, "This profile is private");
+    }
+    return postRepository.getPosts(limit, cursor, viewerId, {
+      userId: profileId,
+      tab,
+    });
+  },
 
   createPost: (
     content: string | null | undefined,

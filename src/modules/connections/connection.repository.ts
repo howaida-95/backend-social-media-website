@@ -183,6 +183,14 @@ const connectionRepository = {
     };
   },
 
+  isAcceptedFollower: async (followerId: number, followingId: number) =>
+    Boolean(
+      await Connection.findOne({
+        where: { followerId, followingId, status: 'accepted' },
+        attributes: ['id'],
+      }),
+    ),
+
   listPeople: async (
     userId: number,
     type: ConnectionListType,

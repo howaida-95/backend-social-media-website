@@ -3,6 +3,7 @@ import { AppError } from "@utils/AppError";
 import postService from "@modules/posts/post.service";
 import { subscribeToFeed } from "@modules/posts/feed-events";
 import { decodeCursor, encodeCursor, parseLimit } from "@utils/pagination";
+import type { ProfilePostTab } from "@modules/posts/post.types";
 
 /*
 difference between offset & cursor pagination:
@@ -42,6 +43,12 @@ const parseId = (value: unknown, name: string): number => {
     throw new AppError(400, `Invalid ${name}`);
   }
   return id;
+};
+
+const parseProfilePostTab = (value: unknown): ProfilePostTab => {
+  if (value === undefined || value === "posts") return "posts";
+  if (value === "media" || value === "likes") return value;
+  throw new AppError(400, "Invalid profile posts tab");
 };
 
 const postController = {
@@ -120,6 +127,32 @@ const postController = {
     const lastPost = data[data.length - 1];
 
     // The cursor points to the last returned post; clients pass it back unchanged.
+    return res.json({
+      data,
+      pagination: {
+        nextCursor: hasMore && lastPost ? encodeCursor(lastPost) : null,
+        hasMore,
+      },
+    });
+  },
+
+  getProfilePosts: async (req: Request, res: Response) => {
+    const viewerId = getUserId(req);
+    const profileId = parseId(req.params.userId, "user ID");
+    const tab = parseProfilePostTab(req.query.tab);
+    const limit = parseLimit(req.query.limit, 20, 100);
+    const cursor = decodeCursor(req.query.cursor);
+    const posts = await postService.getProfilePosts(
+      profileId,
+      viewerId,
+      tab,
+      limit + 1,
+      cursor,
+    );
+    const hasMore = posts.length > limit;
+    const data = hasMore ? posts.slice(0, limit) : posts;
+    const lastPost = data[data.length - 1];
+
     return res.json({
       data,
       pagination: {

@@ -7,6 +7,7 @@ import Like from "../likes/like.model";
 import PostImage from "./post-image.model";
 import Post from "./post.model";
 import type { Cursor } from "@utils/pagination";
+import type { ProfilePostTab } from "@modules/posts/post.types";
 
 /*
 postImageInclude 
@@ -28,39 +29,70 @@ const postImageInclude = () => ({
   ],
 });
 
+const mediaPostImageInclude = () => ({
+  association: "postImages",
+  attributes: ["id", "position"],
+  required: true,
+  include: [
+    {
+      association: "upload",
+      attributes: ["id", "url", "width", "height", "format"],
+    },
+  ],
+});
+
 const postRepository = {
-  getFeed: async (limit: number, cursor: Cursor | null, userId: number) => {
-    const posts = await Post.findAll({
-      limit, // limit the number of posts returned
-      where: cursor // if a cursor is provided, filter posts based on the cursor
+  getPosts: async (
+    limit: number,
+    cursor: Cursor | null,
+    viewerId: number,
+    profileFilter?: { userId: number; tab: ProfilePostTab },
+  ) => {
+    const where = {
+      ...(profileFilter && profileFilter.tab !== "likes"
+        ? { userId: profileFilter.userId }
+        : {}),
+      ...(cursor
         ? {
-            [Op.or]: [ //  [op.or] is used to combine multiple conditions with a logical OR
-              // if the post's createdAt is less than the cursor's createdAt, include it
+            [Op.or]: [
               { createdAt: { [Op.lt]: cursor.createdAt } },
-              /* 
-              if the post's createdAt is equal to the cursor's createdAt, include it only if its id is less than the cursor's id
-              created at not uniques since 2 posts can be created at the same time, so we need to use id as a tie breaker
-              */
               {
                 createdAt: cursor.createdAt,
                 id: { [Op.lt]: cursor.id },
               },
             ],
           }
-        : undefined, // if no cursor is provided, do not apply any filtering like in first page of results
+        : {}),
+    };
+    const include = [
+      {
+        association: "user",
+        attributes: ["id", "username", "firstName", "lastName", "avatar"],
+      },
+      profileFilter?.tab === "media"
+        ? mediaPostImageInclude()
+        : postImageInclude(),
+      ...(profileFilter?.tab === "likes"
+        ? [
+            {
+              association: "likes",
+              attributes: [],
+              where: { userId: profileFilter.userId },
+              required: true,
+            },
+          ]
+        : []),
+    ];
+    const posts = await Post.findAll({
+      limit, // limit the number of posts returned
+      where,
         // order the posts by createdAt and id in descending order to get the most recent posts first
       order: [
         ["createdAt", "DESC"],
         ["id", "DESC"],
       ],
       // include the user and post images associated with each post, selecting only specific attributes to return
-      include: [
-        {
-          association: "user",
-          attributes: ["id", "username", "firstName", "lastName", "avatar"],
-        },
-        postImageInclude(),
-      ],
+      include,
     });
     if (posts.length === 0) return [];
 
@@ -76,7 +108,7 @@ const postRepository = {
         group: ["postId"],
       }),
       Like.findAll({
-        where: { userId, postId: { [Op.in]: postIds } },
+        where: { userId: viewerId, postId: { [Op.in]: postIds } },
         attributes: ["postId"],
       }),
     ]);

@@ -19,6 +19,11 @@ import {
 const postRoutes = Router();
 
 postRoutes.get("/feed", authenticate, postController.getFeed);
+postRoutes.get(
+  "/users/:userId/posts",
+  authenticate,
+  postController.getProfilePosts,
+);
 // SSE endpoint for feed events
 postRoutes.get("/feed/events", authenticate, postController.streamFeedEvents);
 

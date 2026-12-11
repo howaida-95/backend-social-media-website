@@ -10,5 +10,11 @@ export const sanitizeUser = (user: User): PublicUser => {
   delete json.password;
   delete json.resetPasswordToken;
   delete json.resetPasswordExpires;
-  return json as PublicUser;
+  delete json.avatarUpload;
+  delete json.coverUpload;
+  return {
+    ...json,
+    avatar: user.avatarUpload?.url ?? user.avatar,
+    coverPhoto: user.coverUpload?.url ?? null,
+  } as PublicUser;
 };

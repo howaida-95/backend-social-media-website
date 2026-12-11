@@ -15,7 +15,10 @@ export type PublicUser = {
   provider: 'google' | 'local' | null;
   googleId: string | null;
   avatar: string | null;
+  coverPhoto: string | null;
   bio: string | null;
+  location: string | null;
+  isPrivate: boolean;
   role: 'user' | 'admin';
   isActive: boolean;
   createdAt: Date;

@@ -14,7 +14,10 @@ export const registerSchema = z.object({
     .trim()
     .min(3)
     .max(50)
-    .regex(/^[a-zA-Z0-9]+$/, 'Username must be alphanumeric'),
+    .regex(
+      /^[a-zA-Z0-9_]+$/,
+      'Username may contain letters, numbers, and underscores',
+    ),
   email: z.string().trim().email(),
   password: passwordSchema,
 });

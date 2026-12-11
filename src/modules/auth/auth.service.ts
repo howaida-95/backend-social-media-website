@@ -14,6 +14,7 @@ import {
   signAccessToken,
 } from '@utils/jwt';
 import { sanitizeUser } from '@utils/sanitizeUser';
+import userRepository from '@modules/users/user.repository';
 import transporter from '@utils/mailer';
 import type {
   AuthResult,
@@ -39,6 +40,11 @@ const createSession = async (
   user: User,
   meta: SessionMeta = {},
 ): Promise<AuthResult> => {
+  const profileUser = await userRepository.findActiveById(user.id);
+  if (!profileUser) {
+    throw new AppError(404, 'User not found');
+  }
+
   const accessToken = signAccessToken(user.id, user.role);
   const refreshToken = createRefreshTokenValue();
   const tokenHash = hashRefreshToken(refreshToken);
@@ -54,7 +60,7 @@ const createSession = async (
   });
 
   return {
-    user: sanitizeUser(user),
+    user: sanitizeUser(profileUser),
     accessToken,
     refreshToken,
     accessTokenExpiresAt: getAccessTokenExpiresAtIso(accessToken),
@@ -188,8 +194,8 @@ const authService = {
     }
 
     // If the user is not active, revoke the token
-    const user = await User.findByPk(stored.userId);
-    if (!user || !user.isActive) {
+    const user = await userRepository.findActiveById(stored.userId);
+    if (!user) {
       await stored.update({ revokedAt: new Date() });
       throw new AppError(401, 'Unauthorized');
     }
@@ -240,7 +246,11 @@ const authService = {
   },
 
   me: async (user: User) => {
-    return sanitizeUser(user);
+    const profileUser = await userRepository.findActiveById(user.id);
+    if (!profileUser) {
+      throw new AppError(404, 'User not found');
+    }
+    return sanitizeUser(profileUser);
   },
 
   forgotPassword: async (

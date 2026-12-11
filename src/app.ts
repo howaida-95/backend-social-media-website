@@ -18,6 +18,8 @@ import authRoutes from "@modules/auth/auth.routes";
 import postRoutes from "@modules/posts/post.routes";
 import uploadRoutes from "@modules/uploads/uploads.routes";
 import messageRoutes from "@modules/messages/message.routes";
+import connectionRoutes from "@modules/connections/connection.routes";
+import userRoutes from "@modules/users/user.routes";
 import "@database/models";
 import { connectDatabase } from "@config/database";
 import { env } from "@config/env";
@@ -40,7 +42,14 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 // cookieParser is used to parse the request body as cookies
 app.use(cookieParser());
-app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+app.use(
+  "/uploads",
+  (_req, res, next) => {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    next();
+  },
+  express.static(path.join(process.cwd(), "uploads")),
+);
 
 // health check route
 app.get("/api/health", (_req, res) => {
@@ -67,6 +76,8 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1", postRoutes);
 app.use("/api/v1/uploads", uploadRoutes);
 app.use("/api/v1", messageRoutes);
+app.use("/api/v1", connectionRoutes);
+app.use("/api/v1", userRoutes);
 
 // 404 route
 app.use((_req, res) => {

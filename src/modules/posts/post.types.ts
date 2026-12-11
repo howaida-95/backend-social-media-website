@@ -4,6 +4,8 @@ The type keyword keeps this import out of the runtime JavaScript.
 */
 import type { Response } from "express";
 
+export type ProfilePostTab = "posts" | "media" | "likes";
+
 /*
 FeedEventPayload describes what happened in the feed.
 Each variant's type identifies the event, and data contains its event-specific details.
