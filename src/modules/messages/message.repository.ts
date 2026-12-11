@@ -7,7 +7,14 @@ import type { Cursor } from "@utils/pagination";
 import type { ConversationSummary } from "@modules/messages/message.types";
 import { buildMessageCursorCondition } from "@modules/messages/message.utils";
 
-const USER_ATTRIBUTES = ["id", "firstName", "lastName", "username", "avatar"];
+const USER_ATTRIBUTES = [
+  "id",
+  "firstName",
+  "lastName",
+  "username",
+  "avatar",
+  "bio",
+];
 const messageRepository = {
   findActiveUser: (userId: number) =>
     User.findOne({
@@ -51,7 +58,7 @@ For every person the logged-in user has exchanged messages with, it returns:
         "senderId",
         "receiverId",
         // gets the latest date from each group.
-        [fn("MAX", col("createdAt")), "latestCreatedAt"],
+        [fn("MAX", col("created_at")), "latestCreatedAt"],
       ],
       /*
       Imagine these messages:
@@ -70,7 +77,8 @@ For every person the logged-in user has exchanged messages with, it returns:
         2	        1	          10:05
         1	        3	          10:02
       */
-      group: ["senderId", "receiverId"], // combines rows that have the same sender and receiver.
+      group: ["sender_id", "receiver_id"], // combines rows that have the same sender and receiver.
+      raw: true,
     });
 
     // If there are no conversation directions, return an empty array
@@ -115,6 +123,14 @@ For every person the logged-in user has exchanged messages with, it returns:
     */
     const latestMessageCandidates = await Message.findAll({
       where: { [Op.or]: latestMessageConditions },
+      include: [
+        {
+          model: Upload,
+          as: "upload",
+          attributes: ["id", "url"],
+          required: false,
+        },
+      ],
       /*
       This means:
         1. Newest messages first.
@@ -169,7 +185,8 @@ For every person the logged-in user has exchanged messages with, it returns:
           isRead: false,
         },
         attributes: ["senderId", [fn("COUNT", col("id")), "unreadCount"]],
-        group: ["senderId"],
+        group: ["sender_id"],
+        raw: true,
       }),
     ]);
 
@@ -205,12 +222,14 @@ For every person the logged-in user has exchanged messages with, it returns:
               lastName: peer.lastName,
               username: peer.username,
               avatar: peer.avatar,
+              bio: peer.bio,
             },
             latestMessage: {
               id: message.id,
               senderId: message.senderId,
               receiverId: message.receiverId,
               text: message.text,
+              imageUrl: message.upload?.url ?? null,
               uploadId: message.uploadId,
               isRead: message.isRead,
               createdAt: message.createdAt,

@@ -6,12 +6,14 @@ export interface ConversationSummary {
     lastName: string;
     username: string;
     avatar: string | null;
+    bio: string | null;
   };
   latestMessage: {
     id: number;
     senderId: number;
     receiverId: number;
     text: string | null;
+    imageUrl: string | null;
     uploadId: number | null;
     isRead: boolean;
     createdAt: Date;
@@ -25,6 +27,7 @@ export interface NewMessageEvent {
   senderId: number;
   receiverId: number;
   text: string | null;
+  imageUrl: string | null;
   uploadId: number | null;
   isRead: boolean;
   createdAt: Date;
