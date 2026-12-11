@@ -14,9 +14,11 @@ import {
   InferAttributes,
   InferCreationAttributes,
   Model,
+  NonAttribute,
 } from 'sequelize';
 
 import { sequelize } from '@config/database';
+import type Upload from '@modules/uploads/uploads.model';
 
 class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare id: CreationOptional<number>;
@@ -35,7 +37,11 @@ class User extends Model<InferAttributes<User>, InferCreationAttributes<User>> {
   declare avatar: string | null;
   declare avatarUploadId: number | null;
   declare coverUploadId: number | null;
+  declare avatarUpload?: NonAttribute<Upload | null>;
+  declare coverUpload?: NonAttribute<Upload | null>;
   declare bio: string | null;
+  declare location: CreationOptional<string | null>;
+  declare isPrivate: CreationOptional<boolean>;
 
   declare role: CreationOptional<'user' | 'admin'>;
 
@@ -69,8 +75,7 @@ User.init(
       allowNull: false,
       field: 'last_name',
       validate: {
-        len: [1, 100],
-        notEmpty: true,
+        len: [0, 100],
       },
     },
 
@@ -80,7 +85,7 @@ User.init(
       unique: true,
       validate: {
         len: [3, 50],
-        isAlphanumeric: true,
+        is: /^[a-zA-Z0-9_]+$/,
       },
     },
 
@@ -127,7 +132,17 @@ User.init(
       type: DataTypes.STRING(500),
       allowNull: true,
       validate: {
-        isUrl: true,
+        isHttpUrl(value: string) {
+          let parsedUrl: URL;
+          try {
+            parsedUrl = new URL(value);
+          } catch {
+            throw new Error('Avatar must be a valid HTTP or HTTPS URL');
+          }
+          if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+            throw new Error('Avatar must be a valid HTTP or HTTPS URL');
+          }
+        },
       },
     },
 
@@ -161,6 +176,19 @@ User.init(
       validate: {
         len: [0, 500],
       },
+    },
+    location: {
+      type: DataTypes.STRING(120),
+      allowNull: true,
+      validate: {
+        len: [0, 120],
+      },
+    },
+    isPrivate: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: 'is_private',
     },
 
     role: {

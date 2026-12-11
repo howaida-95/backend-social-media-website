@@ -72,7 +72,17 @@ Upload.init(
       type: DataTypes.STRING(500), // means the value can be up to 500 characters long.
       allowNull: false, // means the value is required, Every upload must have a URL.
       validate: {
-        isUrl: true,// makes Sequelize validate that the value looks like a URL.
+        isHttpUrl(value: string) {
+          let parsedUrl: URL;
+          try {
+            parsedUrl = new URL(value);
+          } catch {
+            throw new Error('URL must be a valid HTTP or HTTPS URL');
+          }
+          if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+            throw new Error('URL must be a valid HTTP or HTTPS URL');
+          }
+        },
       },
     },
 /* is useful for managing the file in the cloud storage.
