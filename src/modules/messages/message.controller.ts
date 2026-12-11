@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { AppError } from "@utils/AppError";
 import messageService from "@modules/messages/message.service";
+import { getCurrentUserId, parseId } from "@utils/request.utils";
 import { decodeCursor, encodeCursor, parseLimit } from "@utils/pagination";
 import {
   publishMessageRead,
@@ -11,24 +11,6 @@ const DEFAULT_LIMIT = 30; // Default limit for messages per page
 const MAX_LIMIT = 100; // Maximum limit for messages per page
 const DEFAULT_CONVERSATION_LIMIT = 20; // Default limit for conversations per page
 const MAX_CONVERSATION_LIMIT = 50; // Maximum limit for conversations per page
-
-const getCurrentUserId = (req: Request): number => {
-  if (!req.user) {
-    throw new AppError(401, "Unauthorized");
-  }
-  return req.user.id;
-};
-
-const parseId = (value: unknown, name: string): number => {
-  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
-    throw new AppError(400, `Invalid ${name}`);
-  }
-  const id = Number(value);
-  if (!Number.isSafeInteger(id)) {
-    throw new AppError(400, `Invalid ${name}`);
-  }
-  return id;
-};
 
 const messageController = {
   // Conversation-related endpoints
@@ -49,7 +31,7 @@ const messageController = {
       userId,
       limit,
       cursor,
-    );
+    );  
     // Determine if there are more conversations beyond the current page
     const hasMore = conversations.length > limit;
     // Slice the conversations to the limit if there are more
@@ -169,7 +151,9 @@ const messageController = {
   markConversationRead: async (req: Request, res: Response) => {
     const userId = getCurrentUserId(req);
     const peerId = parseId(req.params.userId, "user ID");
+    // Call the service to mark the conversation as read
     const result = await messageService.markConversationRead(userId, peerId);
+    // If there are any messages marked as read, publish the message-read event
     if (result.readThroughMessageId !== null) {
       publishMessageRead(userId, peerId, result.readThroughMessageId);
     }

@@ -5,18 +5,9 @@ import Upload from "@modules/uploads/uploads.model";
 import User from "@modules/users/user.model";
 import type { Cursor } from "@utils/pagination";
 import type { ConversationSummary } from "@modules/messages/message.types";
+import { buildMessageCursorCondition } from "@modules/messages/message.utils";
 
 const USER_ATTRIBUTES = ["id", "firstName", "lastName", "username", "avatar"];
-const buildCursorCondition = (cursor: Cursor): WhereOptions<Message> => ({
-  [Op.or]: [
-    { createdAt: { [Op.lt]: cursor.createdAt } },
-    {
-      createdAt: cursor.createdAt,
-      id: { [Op.lt]: cursor.id },
-    },
-  ],
-});
-
 const messageRepository = {
   findActiveUser: (userId: number) =>
     User.findOne({
@@ -24,12 +15,23 @@ const messageRepository = {
     }),
 
 // used for getting conversations and messages
+/*
+For every person the logged-in user has exchanged messages with, it returns:
+- Find everyone user 1 has chatted with.
+- Find the latest message with each person.
+- Get their user information.
+- Count unread messages.
+- Return the conversations in the correct order.
+- Support pagination (loading older conversations).
+=> We display the latest message, regardless of who sent it.
+*/
   getConversations: async (
     userId: number,
     limit: number,
     cursor: Cursor | null,
   ): Promise<ConversationSummary[]> => {
     //^ 1.Get all messages involving the logged-in user
+    // Get all messages sent or received by user 1, but exclude messages where user 1 is talking to themselves.
     const conversationDirections = await Message.findAll({
       where: {
         // Get all messages where the user is either the sender or receiver, but not both
@@ -233,32 +235,61 @@ const messageRepository = {
       .slice(0, limit + 1);
   },
 
+/**
+This function retrieves messages between two users from the database using Sequelize ORM, 
+with support for pagination (cursor-based pagination).
+*/
   getMessages: (
     userId: number,
     peerId: number,
     limit: number,
     cursor: Cursor | null,
   ): Promise<Message[]> => {
+    // 1.We need to retrieve messages in both directions.
     const participantsCondition: WhereOptions<Message> = {
+      // Op.or means that at least one of these conditions must be true.
+      // So we retrieve the entire conversation, regardless of who sent each message.
       [Op.or]: [
         { senderId: userId, receiverId: peerId },
         { senderId: peerId, receiverId: userId },
       ],
     };
-    const where: WhereOptions<Message> = cursor
-      ? {
-          [Op.and]: [participantsCondition, buildCursorCondition(cursor)],
-        }
+    // Build the where condition using the cursor
+    const where: WhereOptions<Message> = cursor?
+      /* 
+      What does Op.and:
+      - Both conditions must be true:
+      - The message must belong to this conversation.
+      - The message must satisfy the cursor condition.
+      */     
+      {
+        [Op.and]: [participantsCondition, buildMessageCursorCondition(cursor)],
+      }
+      /* 
+      cursor is null
+      Retrieve all messages exchanged between these two users.
+      Since we have no cursor, we start from the newest messages.
+      */        
       : participantsCondition;
 
     return Message.findAll({
       where,
+/*
+This is Sequelize's way of retrieving associated data.
+Instead of retrieving only the message, we also retrieve information related to it.
+*/      
       include: [
+        /*
+        This retrieves the user who sent the message.
+        */
         {
-          model: User,
-          as: "sender",
-          attributes: USER_ATTRIBUTES,
+          model: User, //  Join the User model.
+          as: "sender", // Use the sender association.
+          attributes: USER_ATTRIBUTES, // Retrieve only the specified user fields.
         },
+        /*
+        This retrieves an uploaded file associated with the message, if one exists.
+        */
         {
           model: Upload,
           as: "upload",
@@ -266,6 +297,10 @@ const messageRepository = {
           required: false,
         },
       ],
+      /*
+      Sort by creation date, newest first.
+      If two messages have the same createdAt, sort them by ID, highest first.
+      */
       order: [
         ["createdAt", "DESC"],
         ["id", "DESC"],
@@ -274,6 +309,10 @@ const messageRepository = {
     });
   },
 
+/*
+It checks whether an uploaded file exists and belongs to the current user, 
+and whether it was uploaded for messaging.
+*/  
   findMessageUpload: (uploadId: number, userId: number) =>
     Upload.findOne({
       where: {
@@ -282,20 +321,24 @@ const messageRepository = {
         purpose: "message",
       },
     }),
-
+/*
+It checks whether an upload is already referenced by any message.
+*/
   messageUsesUpload: (uploadId: number) =>
     Message.findOne({
       where: { uploadId },
-      attributes: ["id"],
+      attributes: ["id"], // We only need to know if it exists, so we don't need to retrieve all fields.
     }),
-
+// It creates a new message in the database.
   createMessage: async (attributes: {
     senderId: number;
     receiverId: number;
     text: string | null;
     uploadId: number | null;
   }): Promise<Message | null> => {
+    // sequelize.transaction() is used to execute multiple database operations as one single unit of work.
     const message = await sequelize.transaction((transaction) =>
+      // This inserts a new message into the Messages table.
       Message.create(
         {
           ...attributes,
@@ -304,6 +347,7 @@ const messageRepository = {
         { transaction },
       ),
     );
+    // Retrieve the saved message with its associations
     const savedMessage = await Message.findByPk(message.id, {
       include: [
         {
@@ -323,10 +367,17 @@ const messageRepository = {
     return savedMessage;
   },
 
+// This function marks incoming messages as read when a user opens a conversation with another user.
+// We only mark incoming messages as read, not outgoing messages.
   markIncomingMessagesRead: async (
     userId: number,
     peerId: number,
   ): Promise<{ unreadCount: number; readThroughMessageId: number | null }> => {
+    /*Update unread messages
+    Sequelize's Model.update() returns an array.
+    The first element represents the number of affected rows. 
+    ex: [3] -> 3 messages updated to read.
+    */
     const [updatedCount] = await Message.update(
       { isRead: true },
       {
@@ -337,6 +388,9 @@ const messageRepository = {
         },
       },
     );
+/*
+Calculate the remaining unread messages
+*/
     const unreadCount = await Message.count({
       where: {
         senderId: peerId,
@@ -344,6 +398,14 @@ const messageRepository = {
         isRead: false,
       },
     });
+// Find the last message that was read  
+/*
+This is a ternary operator.
+It means:
+If at least one message was updated, find the last read message.
+If no messages were updated, return null.
+Because if no unread messages were changed, there is no new read update to announce.
+*/  
     const lastReadMessage = updatedCount
       ? await Message.findOne({
           where: {
@@ -357,10 +419,11 @@ const messageRepository = {
       : null;
 
     return {
-      unreadCount,
+      unreadCount, // The number of unread incoming messages remaining.
       readThroughMessageId: lastReadMessage?.id ?? null,
     };
   },
 };
 
 export default messageRepository;
+

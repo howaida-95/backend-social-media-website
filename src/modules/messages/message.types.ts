@@ -19,3 +19,20 @@ export interface ConversationSummary {
   unreadCount: number;
   createdAt: Date;
 }
+
+export interface NewMessageEvent {
+  id: number;
+  senderId: number;
+  receiverId: number;
+  text: string | null;
+  uploadId: number | null;
+  isRead: boolean;
+  createdAt: Date;
+  sender: {
+    id: number;
+    firstName: string;
+    lastName: string;
+    username: string;
+    avatar: string | null;
+  } | null;
+}

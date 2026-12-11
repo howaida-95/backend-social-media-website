@@ -1,3 +1,4 @@
+// Routes → Controllers → Services → Repositories → Database
 import { Router } from "express";
 import { authenticate } from "@middlewares/auth.middleware";
 import { validateBody } from "@middlewares/validate.middleware";
